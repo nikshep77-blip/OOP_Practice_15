@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using OopAssignment.GameSystem;
@@ -29,9 +29,9 @@ private void Display(string message)
 
 private readonly JsonStorage<GameStateModel> _storage = new();
 
-private const string SaveFile = "game_state.json";
+private static readonly string SaveFile = StoragePaths.CharactersFile;
 
-    private const string SessionFile = "game_session.json";
+    private static readonly string SessionFile = StoragePaths.SessionFile;
 
     private Game? _game;
 
@@ -237,7 +237,11 @@ private const string SaveFile = "game_state.json";
     {
         try
         {
-            var state = _sessionStorage.Load(SessionFile);
+            var state = _sessionStorage.LoadWithRecovery(
+                SessionFile, out bool recovered);
+
+            if (recovered)
+                Display("Game session recovered from backup.");
 
             if (state is null)
             {
@@ -821,13 +825,25 @@ private void Load(ParsedCommand command)
 {
     try
     {
-        if (!File.Exists(SaveFile))
+        if (!File.Exists(SaveFile) && !File.Exists(SaveFile + ".bak"))
         {
             Display("Saved game not found.");
             return;
         }
 
-        _repository = _storage.Load(SaveFile);
+        var repository = _storage.LoadWithRecovery(
+            SaveFile, out bool recovered);
+
+        if (repository is null)
+        {
+            Display("Saved game not found.");
+            return;
+        }
+
+        _repository = repository;
+
+        if (recovered)
+            Display("Character catalog recovered from backup.");
 
         var state = _repository.Get("game");
 
@@ -863,10 +879,3 @@ private void Load(ParsedCommand command)
     }
 }
     }
-
-
-
-
-
-
-

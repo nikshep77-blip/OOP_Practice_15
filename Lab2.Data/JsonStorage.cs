@@ -1,30 +1,29 @@
-using System.Text.Json;
-
 namespace Lab2.Data;
 
 public class JsonStorage<T>
 {
-    private readonly JsonSerializerOptions _options = new()
-    {
-        WriteIndented = true
-    };
+    private readonly StateStorage<Repository<T>> _storage = new();
 
     public void Save(string filePath, Repository<T> repository)
     {
-        string json = JsonSerializer.Serialize(repository, _options);
-        File.WriteAllText(filePath, json);
+        _storage.Save(filePath, repository);
     }
 
     public Repository<T> Load(string filePath)
     {
-        if (!File.Exists(filePath))
-        {
-            return new Repository<T>();
-        }
-
-        string json = File.ReadAllText(filePath);
-
-        return JsonSerializer.Deserialize<Repository<T>>(json)
+        return _storage.Load(filePath)
             ?? new Repository<T>();
+    }
+
+    public Repository<T>? LoadBackup(string filePath)
+    {
+        return _storage.LoadBackup(filePath);
+    }
+
+    public Repository<T>? LoadWithRecovery(
+        string filePath, out bool recovered)
+    {
+        return _storage.LoadWithRecovery(
+            filePath, out recovered);
     }
 }
